@@ -1,0 +1,10 @@
+{
+	"name": "MYPEEGU-dev",
+	"environment": "development",
+	"superAdminKey": "admin123",
+	"jwtPrivateKey": "mypeegu_secret_2026",
+	"port": "3004",
+	"logLevel": "info",
+	"myPeeguAccessKeyId": "",
+	"myPeeguSecretAccessKey": ""
+}
