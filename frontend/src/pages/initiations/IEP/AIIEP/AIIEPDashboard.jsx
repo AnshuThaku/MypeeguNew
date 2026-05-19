@@ -86,6 +86,7 @@ const AIIEPDashboard = ({ studentId: propStudentId, academicYear = '2025-2026', 
   const [editableSupport, setEditableSupport] = useState(defaultSupportState);
   
   const [isIepGenerated, setIsIepGenerated] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false); // 🟢 NAYA STATE: AI Generation load handle karne ke liye
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' });
 
   const handleCloseDashboard = () => {
@@ -119,19 +120,15 @@ const AIIEPDashboard = ({ studentId: propStudentId, academicYear = '2025-2026', 
 
   const handleFileChange = (e) => { if (e.target.files && e.target.files.length > 0) setSelectedFile(e.target.files[0]); };
   
-  // 🟢 SAFETY LOCK 1: Upload ke baad turant DB refetch karo
- // 🟢 FIX 1: Upload mein .catch() add kiya taaki crash na ho
-  // 🟢 FIX: FormData mein academicYear attach kar diya
   const handleUpload = () => {
     if (!selectedFile) return;
     const formData = new FormData();
     formData.append('diagnosticReport', selectedFile);
-    formData.append('academicYear', academicYear); // 🟢 YAHAN FIX HAI! Backend ko exact saal bata rahe hain
+    formData.append('academicYear', academicYear); 
 
     dispatch(uploadIEPEvaluationPDF({ studentId, formData }))
       .unwrap()
       .then(() => {
-         // Upload successful hone ke baad DB se fresh data lao
          dispatch(fetchStudent360Data({ studentId, academicYear }));
       })
       .catch((err) => {
@@ -139,22 +136,65 @@ const AIIEPDashboard = ({ studentId: propStudentId, academicYear = '2025-2026', 
          setToast({ open: true, message: 'Failed to process PDF. Please check server.', severity: 'error' });
       });
   };
-  // 🟢 FIX 2: Generate mein bhi .catch() add kiya taaki [object Object] na aaye
+
   const handleGenerateIEP = () => { 
       setTabIndex(2); 
+      setIsGenerating(true); 
+
       dispatch(generateIEPWithAI({ studentId }))
         .unwrap()
-        .then(() => {
-            setToast({ open: true, message: 'IEP Generated & Saved Successfully!', severity: 'success' });
-            // REFETCH FROM DB
-            dispatch(fetchStudent360Data({ studentId, academicYear }));
+        .then(async (aiResponse) => {
+            const freshData = aiResponse?.data || aiResponse || {};
+            
+            // 1. 🟢 Naya Data instantly UI (screen) par update karo
+            if (freshData?.aiGeneratedGoals) {
+                setEditableGoals(JSON.parse(JSON.stringify(freshData.aiGeneratedGoals)));
+            }
+            if (freshData?.plopAnalysis) {
+                setEditablePlop((prev) => ({ ...prev, ...freshData.plopAnalysis }));
+            }
+            if (freshData?.supportNeeds) {
+                setEditableSupport(freshData.supportNeeds);
+            }
+            
+            // 2. 🚀 BACKGROUND AUTO-SAVE LOGIC (Bina user ke click kiye)
+            try {
+                const safeEvolution = (typeof iepData?.Evolution === 'object' && iepData.Evolution !== null) 
+                    ? iepData.Evolution : {};
+
+                // Chup-chap naya data DB mein bhej do
+                await dispatch(saveIEPData({ 
+                    studentId, 
+                    academicYear, 
+                    plopAnalysis: freshData.plopAnalysis || editablePlop, 
+                    aiGeneratedGoals: freshData.aiGeneratedGoals || editableGoals, 
+                    supportNeeds: freshData.supportNeeds || editableSupport,
+                    aiEvaluationSummary: iepData?.aiEvaluationSummary || "",
+                    evaluationDetails: iepData?.evaluationDetails || {},
+                    Evolution: {
+                        ...safeEvolution,
+                        aiEvaluationSummary: iepData?.aiEvaluationSummary || "",
+                        evaluationDetails: iepData?.evaluationDetails || {}
+                    }
+                })).unwrap();
+                
+                setIsIepGenerated(true);
+                // Success message dikhao ki Generate aur Save dono ho gaya!
+                setToast({ open: true, message: '✨ AI Generated & Auto-Saved Successfully!', severity: 'success' });
+                
+            } catch (saveError) {
+                console.error("Auto-Save Failed:", saveError);
+                setToast({ open: true, message: 'Generated successfully, but auto-save failed. Please click Save manually.', severity: 'warning' });
+            }
         })
         .catch((err) => {
             console.error("Generation Error:", err);
             setToast({ open: true, message: 'Failed to generate IEP. AI might be busy.', severity: 'error' });
+        })
+        .finally(() => {
+            setIsGenerating(false); 
         });
   };
-
   const handleGoalChange = (index, field, value) => {
     const updatedGoals = [...editableGoals];
     updatedGoals[index] = { ...updatedGoals[index], [field]: value };
@@ -165,11 +205,8 @@ const AIIEPDashboard = ({ studentId: propStudentId, academicYear = '2025-2026', 
   };
   const handleCloseToast = () => setToast({ ...toast, open: false });
   
-  // 🟢 SAFETY LOCK 3: Data Delete Hone Se Bachana
-  // 🟢 SAFETY LOCK 3: Data Delete Hone Se Bachana (String Bug Fixed)
   const handleSaveIEP = async () => {
     try {
-      // Pata lagao ki Evolution proper object hai ya purani string ("No")
       const safeEvolution = (typeof iepData?.Evolution === 'object' && iepData.Evolution !== null) 
           ? iepData.Evolution 
           : {};
@@ -180,10 +217,8 @@ const AIIEPDashboard = ({ studentId: propStudentId, academicYear = '2025-2026', 
         plopAnalysis: editablePlop, 
         aiGeneratedGoals: editableGoals, 
         supportNeeds: editableSupport,
-        // AI data direct bhej rahe hain
         aiEvaluationSummary: iepData?.aiEvaluationSummary || "",
         evaluationDetails: iepData?.evaluationDetails || {},
-        // Safe Evolution object bhej rahe hain taaki string wala crash na ho
         Evolution: {
             ...safeEvolution,
             aiEvaluationSummary: iepData?.aiEvaluationSummary || "",
@@ -215,12 +250,16 @@ const AIIEPDashboard = ({ studentId: propStudentId, academicYear = '2025-2026', 
     return <MyPeeguAILoader message="Loading Student 360° Profile..." isOverlay={false} />;
   }
 
-  const isAIGenerating = isUploadingPDF || (is360Loading && student360Data && false);
+  // 🟢 NAYA LOGIC: Button kab disable hona chahiye aur loader kab dikhna chahiye
+  const isProcessRunning = isUploadingPDF || isGenerating;
   let aiMessage = "Processing...";
   if (isUploadingPDF) aiMessage = "Extracting clinical insights from PDF...";
+  else if (isGenerating) aiMessage = "AI is analyzing the evaluation report and compounding structured goals. Please wait...";
 
-  const student = {
-    name: studentProfile?.studentName || "Unknown Student", id: studentId,
+ const student = {
+    name: studentProfile?.studentName || "Unknown Student", 
+    id: studentId,
+    regNo: studentProfile?.regNo || studentProfile?.user_id || "", 
     age: studentProfile?.dob ? new Date().getFullYear() - new Date(studentProfile.dob).getFullYear() : "N/A",
     initials: (studentProfile?.studentName || "ST").substring(0, 2).toUpperCase()
   };
@@ -230,7 +269,8 @@ const AIIEPDashboard = ({ studentId: propStudentId, academicYear = '2025-2026', 
   return (
     <Box sx={{ bgcolor: '#F8FAFC', minHeight: '100%', position: 'relative', fontFamily: "'Poppins', 'Inter', sans-serif" }}>
       
-      {isUploadingPDF && <MyPeeguAILoader message={aiMessage} isOverlay={true} />}
+      {/* 🟢 DYNAMIC MYPEEGU AI OVERLAY LOADER */}
+      {isProcessRunning && <MyPeeguAILoader message={aiMessage} isOverlay={true} />}
 
       <Box sx={{ position: 'absolute', right: 16, top: 16, zIndex: 10 }}>
         <IconButton onClick={handleCloseDashboard} sx={{ bgcolor: '#FFFFFF', '&:hover': { bgcolor: '#F1F5F9' }, boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}><Close /></IconButton>
@@ -245,12 +285,20 @@ const AIIEPDashboard = ({ studentId: propStudentId, academicYear = '2025-2026', 
           <Grid item xs={12} md={9}>
             <Paper sx={{ p: 2, borderRadius: '20px', mb: 3, display: 'flex', alignItems: 'center', gap: 2, border: '1px solid #E2E8F0', boxShadow: 'none' }}>
               <Avatar variant="rounded" sx={{ width: 56, height: 56, bgcolor: '#EFF6FF', color: '#3B82F6', borderRadius: '16px' }}><School /></Avatar>
-              <Box>
-                <Typography variant="h5" sx={{ fontWeight: 800, color: '#0F172A' }}>{student.name.toLowerCase()}</Typography>
-                <Chip label={`ID: ${student.id}`} size="small" sx={{ mr: 1, borderRadius: '6px', bgcolor: '#F1F5F9', color: '#475569', fontWeight: 600 }} />
-              </Box>
+             <Box>
+  <Typography variant="h5" sx={{ fontWeight: 800, color: '#0F172A', textTransform: 'capitalize' }}>
+    {student.name.toLowerCase()}
+  </Typography>
+  {student.regNo && (
+    <Chip 
+      label={`ID: ${student.regNo}`} 
+      size="small" 
+      sx={{ mt: 0.5, borderRadius: '6px', bgcolor: '#F1F5F9', color: '#475569', fontWeight: 600, textTransform: 'uppercase' }} 
+    />
+  )}
+</Box>
               <Box sx={{ ml: 'auto' }}>
-                <Button variant="contained" startIcon={<AutoAwesome />} onClick={handleGenerateIEP} disabled={isAIGenerating} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, bgcolor: '#3B82F6', boxShadow: 'none' }}>
+                <Button variant="contained" startIcon={<AutoAwesome />} onClick={handleGenerateIEP} disabled={isProcessRunning} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, bgcolor: '#3B82F6', boxShadow: 'none' }}>
                   {generateBtnText}
                 </Button>
               </Box>

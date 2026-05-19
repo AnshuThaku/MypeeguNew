@@ -759,7 +759,29 @@ class BaselineService extends CommonHelperServices {
   }
 
   // Submit Self-Assessment Baseline Data
-  async submitBaseline(req, res) {
+  // async submitBaseline(req, res) {
+  //     try {
+  //       const { studentId, schoolId, gradeBand, maxScorePerQuestion, overallPercentage, tierPlacement, domainScores, responses, baselineCategory } = req.body;
+  //       if (!studentId || !schoolId || !baselineCategory) return res.status(400).json(new FailureResponse("Missing required fields."));
+  
+  //       const student = await Students.findById(studentId).lean();
+  //       if (!student) return res.status(404).json(new FailureResponse("Student not found."));
+  
+  //       const curAcademicYear = await this.getCurrentAcademicYear();
+  //       const validateStudentInAY = this.validateStudentAndAcademicYearInJourney(student, curAcademicYear._id);
+  //       if (!validateStudentInAY) return res.status(400).json(new FailureResponse("Student not mapped to current academic year journey."));
+  
+  //       const existingRecord = await BaselineRecord.findOne({ studentId: student._id, academicYear: curAcademicYear._id, baselineCategory: baselineCategory, isSelfAssessment: true });
+  //       if (existingRecord) return res.status(400).json(new FailureResponse(`You have already submitted ${baselineCategory} for this academic year.`));
+  
+  //       const newAssessmentData = { studentId: student._id, user_id: student.user_id, studentName: student.studentName, school: schoolId, classRoomId: validateStudentInAY.classRoomId, academicYear: curAcademicYear._id, baselineCategory: baselineCategory, isSelfAssessment: true, gradeBand, maxScorePerQuestion, overallPercentage, tierPlacement, domainScores, responses };
+  //       await BaselineRecord.create(newAssessmentData);
+  //       return res.status(201).json(new SuccessResponse("Baseline Self-Assessment submitted successfully!"));
+  //     } catch (error) {
+  //       return res.status(500).json(new FailureResponse("Failed to submit assessment. Internal Server Error."));
+  //     }
+  // }
+ async submitBaseline(req, res) {
       try {
         const { studentId, schoolId, gradeBand, maxScorePerQuestion, overallPercentage, tierPlacement, domainScores, responses, baselineCategory } = req.body;
         if (!studentId || !schoolId || !baselineCategory) return res.status(400).json(new FailureResponse("Missing required fields."));
@@ -771,13 +793,92 @@ class BaselineService extends CommonHelperServices {
         const validateStudentInAY = this.validateStudentAndAcademicYearInJourney(student, curAcademicYear._id);
         if (!validateStudentInAY) return res.status(400).json(new FailureResponse("Student not mapped to current academic year journey."));
   
-        const existingRecord = await BaselineRecord.findOne({ studentId: student._id, academicYear: curAcademicYear._id, baselineCategory: baselineCategory, isSelfAssessment: true });
+        const existingRecord = await BaselineRecord.findOne({ 
+            studentId: student._id, 
+            academicYear: curAcademicYear._id, 
+            baselineCategory: baselineCategory 
+        });
+        
         if (existingRecord) return res.status(400).json(new FailureResponse(`You have already submitted ${baselineCategory} for this academic year.`));
   
-        const newAssessmentData = { studentId: student._id, user_id: student.user_id, studentName: student.studentName, school: schoolId, classRoomId: validateStudentInAY.classRoomId, academicYear: curAcademicYear._id, baselineCategory: baselineCategory, isSelfAssessment: true, gradeBand, maxScorePerQuestion, overallPercentage, tierPlacement, domainScores, responses };
+        // 🟢 1. Initialize Blank Domain Objects
+        const domainsData = {
+          Physical: { isFlagged: false, strengthScore: 0, protectiveLevel: "Low", data: [] },
+          Social: { isFlagged: false, strengthScore: 0, protectiveLevel: "Low", data: [] },
+          Emotional: { isFlagged: false, strengthScore: 0, protectiveLevel: "Low", data: [] },
+          Cognitive: { isFlagged: false, strengthScore: 0, protectiveLevel: "Low", data: [] },
+          Language: { isFlagged: false, strengthScore: 0, protectiveLevel: "Low", data: [] }
+        };
+
+        // 🟢 2. MAPPING LOGIC (Ye frontend ke naamo ko DB ke naamo se jodega)
+        const domainMapping = {
+          "Emotional Regulation": "Emotional",
+          "Attention & Working Memory": "Cognitive",
+          "Social & Peer Interaction": "Social",
+          "Help-Seeking": "Language", 
+          "Organisation & Execution": "Cognitive", 
+          "Attention & Persistence": "Cognitive",
+          "Working Memory": "Cognitive",
+          "Internal Distress": "Emotional",
+          "Social Confidence": "Social",
+          "Behavioural Regulation": "Emotional"
+        };
+
+        let totalFlaggedDomains = 0;
+
+        // 🟢 3. Frontend ke "responses" array ko DB Objects me daalna
+        if (Array.isArray(responses)) {
+           responses.forEach(r => {
+             const mappedKey = domainMapping[r.domain] || "Language"; // Mapping use ki
+             if (domainsData[mappedKey]) {
+                domainsData[mappedKey].data.push(r);
+             }
+           });
+        }
+
+        // 🟢 4. Frontend ke "domainScores" array se Average aur Flags nikalna
+        if (Array.isArray(domainScores)) {
+           domainScores.forEach(ds => {
+              const mappedKey = domainMapping[ds.domainName]; // Mapping use ki
+              if (mappedKey && domainsData[mappedKey]) {
+                 domainsData[mappedKey].strengthScore = ds.averageScore; 
+                 
+                 // Flag Logic (Agar average score 3 se kam hai)
+                 if (ds.averageScore < 3) { 
+                    domainsData[mappedKey].isFlagged = true;
+                    totalFlaggedDomains += 1;
+                 }
+                 
+                 // Protective Level Setup
+                 if (ds.averageScore >= 4) domainsData[mappedKey].protectiveLevel = "High";
+                 else if (ds.averageScore >= 3) domainsData[mappedKey].protectiveLevel = "Medium";
+                 else domainsData[mappedKey].protectiveLevel = "Low";
+              }
+           });
+        }
+  
+        // 🟢 5. Final Payload
+        const newAssessmentData = { 
+            studentId: student._id, 
+            user_id: student.user_id, 
+            studentName: student.studentName, 
+            school: schoolId, 
+            classRoomId: validateStudentInAY.classRoomId, 
+            academicYear: curAcademicYear._id, 
+            baselineCategory: baselineCategory, 
+            status: "Active",
+            overallStrengthScore: overallPercentage || 0, 
+            overallTier: tierPlacement || "Tier 1 (Universal Support)", 
+            totalFlaggedDomains: totalFlaggedDomains,
+            systemAlerts: [],
+            isSelfAssessment: true, // 🟢 NAYA FLAG
+            ...domainsData 
+        };
+
         await BaselineRecord.create(newAssessmentData);
         return res.status(201).json(new SuccessResponse("Baseline Self-Assessment submitted successfully!"));
       } catch (error) {
+        console.error("Submit Baseline Error:", error); 
         return res.status(500).json(new FailureResponse("Failed to submit assessment. Internal Server Error."));
       }
   }

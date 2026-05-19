@@ -383,8 +383,12 @@ class BaselineAnalyticService extends BaselineHelperService {
             totalStrength: totalStrength,
             schoolTotalStrength: isSchoolExist.studentCountInSchool ?? 0,
             studentsScreened: groupedData?.studentsScreened ?? 0,
-            rogBreakup: groupedData?.rogBreakup ?? { red: 0, orange: 0, green: 0 },
-            outOf: rankedArray.length,
+rogBreakup: {
+    red: students.filter((s) => s.overallTier && s.overallTier.includes('Tier 3')).length,
+    orange: students.filter((s) => s.overallTier && s.overallTier.includes('Tier 2')).length,
+    green: students.filter((s) => s.overallTier && s.overallTier.includes('Tier 1')).length,
+},          
+  outOf: rankedArray.length,
             genderDistribution: genderDistribution,
             classDistribution: classDistribution,
         })

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Arial', sans-serif; margin: 0; padding: 20px; color: #333; }
+        
+        /* 🟢 HEADER STYLING */
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #2563EB; padding-bottom: 10px; margin-bottom: 20px; height: 60px; }
+        .logo { height: 50px; max-width: 150px; object-fit: contain; }
+        .logo-placeholder { font-size: 16px; font-weight: bold; color: #4285F4; text-transform: uppercase; }
+        .school-placeholder { font-size: 16px; font-weight: bold; color: #64748B; text-transform: uppercase; }
+        .title { font-size: 20px; font-weight: bold; color: #1E3A8A; text-align: center; flex-grow: 1; }
+
+        /* 🟢 PAGE BREAK (Har bacha naye page par partition hoga) */
+        .student-page { page-break-after: always; padding-top: 10px; }
+        .student-page:last-child { page-break-after: auto; } 
+
+        /* 🟢 CONTENT STYLING */
+        .section-title { background-color: #EFF6FF; color: #1D4ED8; padding: 8px; font-weight: bold; border-left: 4px solid #3B82F6; margin-top: 20px; margin-bottom: 10px; text-transform: uppercase; font-size: 13px; letter-spacing: 0.5px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 15px; }
+        th, td { border: 1px solid #E2E8F0; padding: 10px; text-align: left; font-size: 13px; }
+        th { background-color: #F8FAFC; color: #475569; font-weight: 700; width: 25%; }
+        
+        .grid-2 { display: flex; justify-content: space-between; gap: 20px; margin-top: 10px; }
+        .card { border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px; width: 46%; background-color: #FFFFFF; }
+        .card b { color: #1E293B; font-size: 14px; display: block; margin-bottom: 6px; }
+        .card p { margin: 0; font-size: 13px; color: #475569; line-height: 1.5; }
+        .card p { margin: 0; font-size: 13px; color: #475569; line-height: 1.5; }
+        p { font-size: 13px; line-height: 1.5; color: #334155; }
+    </style>
+</head>
+<body>
+
+    <div class="student-page">
+        
+        <div class="header">
+            <div style="width: 150px; text-align: left;">
+                    <span class="logo-placeholder">MyPeegu AI</span>
+            </div>
+
+            <div class="title">Individualized Education Program (IEP)</div>
+            
+            <div style="width: 150px; text-align: right;">
+                    <span class="school-placeholder">🏫 School Logo</span>
+            </div>
+        </div>
+
+        <div class="section-title">Student Profile</div>
+        <table style="width: 100%;">
+            <tr>
+                <th>Student Name</th>
+                <td>AADVIK DWIVEDI</td>
+                <th>Grade & Section</th>
+                <td>6 - A</td>
+            </tr>
+        </table>
+
+        <div class="section-title">Clinical & Academic Summary</div>
+        <p style="padding-left: 5px;">
+            <b style="color: #1E293B;">Diagnosis / Condition Presentation:</b><br/>
+            <span style="color: #475569;">Attention Deficit Hyperactivity Disorder (ADHD) - Combined Type; Significant learning difficulty in reading and writing; Expressive language delay.</span>
+        </p>
+        
+        <div class="grid-2">
+            <div class="card">
+                <b>🧠 Cognitive Strengths:</b>
+                <p>AADVIK DWIVEDI demonstrates a significant strength in Fluid Reasoning (Index Score: 118, 88th percentile), indicating high-average ability in non-verbal problem solving and identifying patterns. Visual Spatial Index (102) is also within the average range.</p>
+            </div>
+            <div class="card">
+                <b>📋 Actionable Recommendations:</b>
+                <p>Preferential seating near the teacher; break tasks into small, manageable components; use of attention-enhancing activities (puzzles, memory games); positive reinforcement for desirable behaviors; use of sensory tools like squeeze balls; and summarizing stories to improve listening comprehension.</p>
+            </div>
+        </div>
+
+        <div class="section-title">AI Generated ICP Goals</div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 25%;">Domain</th>
+                    <th style="width: 20%;">Goal Type</th>
+                    <th style="width: 55%;">Target Goal Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                    <tr>
+                        <td style="font-weight: 600; color: #334155;">Attention &amp; Focus</td>
+                        <td><span style="background-color: #F1F5F9; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: #475569;">ShortTerm</span></td>
+                        <td style="color: #475569; line-height: 1.4;">Within 3 months, given a multi-step instruction, AADVIK DWIVEDI will successfully complete at least two steps independently in 4 out of 5 opportunities, as measured by teacher observation.</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; color: #334155;">Attention &amp; Focus</td>
+                        <td><span style="background-color: #F1F5F9; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: #475569;">LongTerm</span></td>
+                        <td style="color: #475569; line-height: 1.4;">Within 1 year, AADVIK DWIVEDI will sustain attention to a non-preferred academic task for 15 minutes with no more than one verbal prompt in 80% of observed sessions.</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; color: #334155;">Social Skills</td>
+                        <td><span style="background-color: #F1F5F9; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: #475569;">ShortTerm</span></td>
+                        <td style="color: #475569; line-height: 1.4;">Within 3 months, AADVIK DWIVEDI will engage in parallel or cooperative play with one peer for 5 minutes during free-choice periods in 3 consecutive trials.</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; color: #334155;">Social Skills</td>
+                        <td><span style="background-color: #F1F5F9; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: #475569;">LongTerm</span></td>
+                        <td style="color: #475569; line-height: 1.4;">Within 1 year, AADVIK DWIVEDI will demonstrate appropriate turn-taking and following of group rules during structured games with 80% accuracy over a 2-week period.</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; color: #334155;">Emotional Regulation</td>
+                        <td><span style="background-color: #F1F5F9; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: #475569;">ShortTerm</span></td>
+                        <td style="color: #475569; line-height: 1.4;">Within 3 months, AADVIK DWIVEDI will utilize a designated sensory tool (e.g., squeeze ball) to maintain focus during circle time for 5 minutes, reducing fidgeting behaviors.</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; color: #334155;">Emotional Regulation</td>
+                        <td><span style="background-color: #F1F5F9; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: #475569;">LongTerm</span></td>
+                        <td style="color: #475569; line-height: 1.4;">Within 1 year, AADVIK DWIVEDI will identify when he is feeling &#x27;restless&#x27; and independently request a 2-minute &#x27;brain break&#x27; or sensory tool in 4 out of 5 instances of observed agitation.</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; color: #334155;">Academic/Cognitive</td>
+                        <td><span style="background-color: #F1F5F9; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: #475569;">ShortTerm</span></td>
+                        <td style="color: #475569; line-height: 1.4;">Within 3 months, AADVIK DWIVEDI will identify 10 high-frequency sight words and their corresponding sounds with 70% accuracy to address his low word-reading baseline.</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; color: #334155;">Academic/Cognitive</td>
+                        <td><span style="background-color: #F1F5F9; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: #475569;">LongTerm</span></td>
+                        <td style="color: #475569; line-height: 1.4;">Within 1 year, AADVIK DWIVEDI will increase his word reading and spelling scores from the &#x27;Very Low&#x27; range to the &#x27;Low Average&#x27; range (Standard Score 80+) as measured by standardized achievement testing.</td>
+                    </tr>
+            </tbody>
+        </table>
+
+        <div class="section-title">Support & Accommodations Framework</div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 60%;">Accommodation Type</th>
+                    <th style="width: 40%;">Required Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="font-weight: 600; color: #334155;">Behavioral Interventions</td>
+                    <td>
+                            <span style="color: #16A34A; font-weight: bold;">Yes</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="font-weight: 600; color: #334155;">Focus / Remedial Classes</td>
+                    <td>
+                            <span style="color: #16A34A; font-weight: bold;">Yes</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="font-weight: 600; color: #334155;">Individual Sessions</td>
+                    <td>
+                            <span style="color: #3B82F6; font-weight: bold;">Yes</span> 
+                                <span style="font-size: 12px; color: #64748B;">(Daily)</span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+    </div>
+
+</body>
+</html>

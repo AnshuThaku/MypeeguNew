@@ -53,6 +53,76 @@ export const getCurrentBaselineCategory = () => {
  * @param {Object} examData - The specific QUESTION_BANK object for the grade band
  * @returns {Object} { domainResults, overallPercentage, tier, maxScore }
  */
+// export const calculateFinalScores = (answers, examData) => {
+
+//   const domainStats = {};
+//   const maxScore = examData.options.length - 1; 
+
+//   Object.keys(answers).forEach(qIndex => {
+//     const questionDef = examData.questions[qIndex];
+//     const selectedOption = answers[qIndex];
+//     const rawScore = examData.options.indexOf(selectedOption); 
+
+//     let isReversed = false;
+//     let finalScore = rawScore;
+
+//     // Handle reverse scoring (e.g., if "Never" is actually the highest score for a positive question)
+//     if (questionDef.reverseScored) {
+//       finalScore = (maxScore + 1) - rawScore; 
+//       isReversed = true;
+//     }
+
+//     const domain = questionDef.domain;
+//     if (!domainStats[domain]) {
+//       domainStats[domain] = { total: 0, count: 0, details: [] };
+//     }
+    
+//     domainStats[domain].total += finalScore;
+//     domainStats[domain].count += 1;
+    
+//     domainStats[domain].details.push({
+//       qNo: parseInt(qIndex) + 1,
+//       response: selectedOption,
+//       raw: rawScore,
+//       reversed: isReversed,
+//       final: finalScore
+//     });
+//   });
+
+//   let totalPercentageSum = 0;
+//   const domainResults = [];
+
+//   Object.keys(domainStats).forEach(domain => {
+//     const stats = domainStats[domain];
+//     const average = stats.total / stats.count;
+//     const percentage = (average / maxScore) * 100;
+
+//     domainResults.push({
+//       domain, 
+//       details: stats.details, 
+//       sum: stats.total, 
+//       count: stats.count,
+//       average: average.toFixed(2), 
+//       percentage: Math.round(percentage), 
+//       maxScore: maxScore
+//     });
+//     totalPercentageSum += percentage;
+//   });
+
+//   // Calculate Overall Average and determine Tier
+//   const overallPercentage = Math.round(totalPercentageSum / domainResults.length) || 0;
+
+//   let tier = "Tier 1 (Typical)";
+//   if (overallPercentage >= 51) tier = "Tier 3 (High Support)";
+//   else if (overallPercentage >= 26) tier = "Tier 2 (Emerging)";
+
+//   return { 
+//     domainResults, 
+//     overallPercentage, 
+//     tier, 
+//     maxScore 
+//   };
+// };
 export const calculateFinalScores = (answers, examData) => {
   const domainStats = {};
   const maxScore = examData.options.length - 1; 
@@ -65,9 +135,9 @@ export const calculateFinalScores = (answers, examData) => {
     let isReversed = false;
     let finalScore = rawScore;
 
-    // Handle reverse scoring (e.g., if "Never" is actually the highest score for a positive question)
+    // 🟢 FIX: Reverse scoring formula ab maxScore - rawScore hai
     if (questionDef.reverseScored) {
-      finalScore = (maxScore + 1) - rawScore; 
+      finalScore = maxScore - rawScore; 
       isReversed = true;
     }
 
@@ -88,13 +158,16 @@ export const calculateFinalScores = (answers, examData) => {
     });
   });
 
+  // ... (Baaki logic waisa hi rahega)
   let totalPercentageSum = 0;
   const domainResults = [];
 
   Object.keys(domainStats).forEach(domain => {
     const stats = domainStats[domain];
     const average = stats.total / stats.count;
-    const percentage = (average / maxScore) * 100;
+    
+    // 🟢 Percentage calculation ab hamesha 0 se 100 ke beech mein hi rahega
+    const percentage = maxScore > 0 ? (average / maxScore) * 100 : 0;
 
     domainResults.push({
       domain, 
@@ -108,17 +181,12 @@ export const calculateFinalScores = (answers, examData) => {
     totalPercentageSum += percentage;
   });
 
-  // Calculate Overall Average and determine Tier
   const overallPercentage = Math.round(totalPercentageSum / domainResults.length) || 0;
 
+  // Tier Classification
   let tier = "Tier 1 (Typical)";
   if (overallPercentage >= 51) tier = "Tier 3 (High Support)";
   else if (overallPercentage >= 26) tier = "Tier 2 (Emerging)";
 
-  return { 
-    domainResults, 
-    overallPercentage, 
-    tier, 
-    maxScore 
-  };
+  return { domainResults, overallPercentage, tier, maxScore };
 };

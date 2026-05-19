@@ -1,29 +1,29 @@
 const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
-const { BaselineRecord } = require('../../models/database/myPeegu-baseline'); 
+
+const { BaselineRecord } = require('../../models/database/myPeegu-baseline');
 
 router.get('/school', async (req, res) => {
   try {
     const { schoolId, academicYearId, baselineCategory, classRoomId } = req.query;
 
-    // 🟢 BASE MATCH: Sirf Active aur SelfAssessment true hona chahiye
+    // 🟢 1. MATCH STAGE
     const matchStage = {
-      isSelfAssessment: true,
-      status: 'Active'
+      status: 'Active',
+      isSelfAssessment: true
     };
 
-    // 🟢 PROGRESSIVE FILTERS (Agar 'all' nahi hai, tabhi filter apply karo)
-   if (schoolId && schoolId !== 'all' && schoolId !== 'undefined') {
+    if (schoolId && schoolId !== 'all' && schoolId !== 'undefined' && mongoose.isValidObjectId(schoolId)) {
       matchStage.school = new mongoose.Types.ObjectId(schoolId);
     }
-    if (academicYearId && academicYearId !== 'all' && academicYearId !== 'undefined') {
+    if (academicYearId && academicYearId !== 'all' && academicYearId !== 'undefined' && mongoose.isValidObjectId(academicYearId)) {
       matchStage.academicYear = new mongoose.Types.ObjectId(academicYearId);
     }
     if (baselineCategory && baselineCategory !== 'all' && baselineCategory !== 'undefined') {
       matchStage.baselineCategory = baselineCategory;
     }
-    if (classRoomId && classRoomId !== 'all' && classRoomId !== 'undefined') {
+    if (classRoomId && classRoomId !== 'all' && classRoomId !== 'undefined' && mongoose.isValidObjectId(classRoomId)) {
       matchStage.classRoomId = new mongoose.Types.ObjectId(classRoomId);
     }
 
@@ -57,10 +57,10 @@ router.get('/school', async (req, res) => {
               $group: {
                 _id: null,
                 totalAssessed: { $sum: 1 },
-                t1Count: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 1/i } }, 1, 0] } },
-                t2Count: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 2/i } }, 1, 0] } },
-                t3Count: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 3/i } }, 1, 0] } },
-                totalOverallPercentage: { $sum: "$overallPercentage" }
+                t1Count: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 1/i } }, 1, 0] } },
+                t2Count: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 2/i } }, 1, 0] } },
+                t3Count: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 3/i } }, 1, 0] } },
+                totalOverallPercentage: { $sum: { $ifNull: ["$overallStrengthScore", 0] } }
               }
             }
           ],
@@ -69,9 +69,9 @@ router.get('/school', async (req, res) => {
               $group: {
                 _id: { $ifNull: ["$classInfo.className", "$gradeBand"] },
                 totalStudents: { $sum: 1 },
-                t1: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 1/i } }, 1, 0] } },
-                t2: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 2/i } }, 1, 0] } },
-                t3: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 3/i } }, 1, 0] } }
+                t1: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 1/i } }, 1, 0] } },
+                t2: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 2/i } }, 1, 0] } },
+                t3: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 3/i } }, 1, 0] } }
               }
             },
             { $sort: { _id: 1 } }
@@ -81,9 +81,9 @@ router.get('/school', async (req, res) => {
               $group: {
                 _id: { $ifNull: ["$studentDetail.gender", "Other"] },
                 total: { $sum: 1 },
-                t1: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 1/i } }, 1, 0] } },
-                t2: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 2/i } }, 1, 0] } },
-                t3: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 3/i } }, 1, 0] } }
+                t1: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 1/i } }, 1, 0] } },
+                t2: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 2/i } }, 1, 0] } },
+                t3: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 3/i } }, 1, 0] } }
               }
             }
           ],
@@ -92,24 +92,37 @@ router.get('/school', async (req, res) => {
               $group: {
                 _id: { $ifNull: ["$classInfo.section", "General"] },
                 total: { $sum: 1 },
-                t1: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 1/i } }, 1, 0] } },
-                t2: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 2/i } }, 1, 0] } },
-                t3: { $sum: { $cond: [{ $regexMatch: { input: "$tierPlacement", regex: /Tier 3/i } }, 1, 0] } }
+                t1: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 1/i } }, 1, 0] } },
+                t2: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 2/i } }, 1, 0] } },
+                t3: { $sum: { $cond: [{ $regexMatch: { input: { $ifNull: ["$overallTier", ""] }, regex: /Tier 3/i } }, 1, 0] } }
               }
             },
             { $sort: { _id: 1 } }
           ],
+          // 🟢 STEP 5 MAIN FIX: Yahan objects ko array me convert kiya gaya hai
           domainAnalysisRaw: [
-            { $unwind: "$responses" },
+            {
+              $project: {
+                gender: { $ifNull: ["$studentDetail.gender", "Other"] },
+                section: { $ifNull: ["$classInfo.section", "General"] },
+                domains: [
+                  { domain: "Physical", finalScore: { $ifNull: ["$Physical.strengthScore", 0] } },
+                  { domain: "Social", finalScore: { $ifNull: ["$Social.strengthScore", 0] } },
+                  { domain: "Emotional", finalScore: { $ifNull: ["$Emotional.strengthScore", 0] } },
+                  { domain: "Cognitive", finalScore: { $ifNull: ["$Cognitive.strengthScore", 0] } },
+                  { domain: "Language", finalScore: { $ifNull: ["$Language.strengthScore", 0] } }
+                ]
+              }
+            },
+            { $unwind: "$domains" },
             {
               $group: {
                 _id: {
-                  domain: "$responses.domain",
-                  gender: { $ifNull: ["$studentDetail.gender", "Other"] },
-                  section: { $ifNull: ["$classInfo.section", "General"] }
+                  domain: "$domains.domain",
+                  gender: "$gender",
+                  section: "$section"
                 },
-                avgScore: { $avg: "$responses.finalScore" },
-                categories: { $push: { label: "$responses.categoryLabel", score: "$responses.finalScore" } }
+                avgScore: { $avg: "$domains.finalScore" }
               }
             }
           ],
@@ -118,9 +131,16 @@ router.get('/school', async (req, res) => {
               $project: {
                 _id: 1,
                 studentName: { $ifNull: ["$studentDetail.studentName", "Unknown"] },
-                tierPlacement: 1,
-                overallPercentage: 1,
-                responses: 1
+                tierPlacement: { $ifNull: ["$overallTier", "Tier 1"] },
+                overallPercentage: { $ifNull: ["$overallStrengthScore", 0] },
+                // 🟢 STEP 5 MAIN FIX: DB fields mapped to an array so frontend JS processing doesn't break
+                responses: [
+                  { domain: "Physical", finalScore: { $ifNull: ["$Physical.strengthScore", 0] } },
+                  { domain: "Social", finalScore: { $ifNull: ["$Social.strengthScore", 0] } },
+                  { domain: "Emotional", finalScore: { $ifNull: ["$Emotional.strengthScore", 0] } },
+                  { domain: "Cognitive", finalScore: { $ifNull: ["$Cognitive.strengthScore", 0] } },
+                  { domain: "Language", finalScore: { $ifNull: ["$Language.strengthScore", 0] } }
+                ]
               }
             }
           ]
@@ -176,7 +196,6 @@ router.get('/school', async (req, res) => {
       });
 
       const domains = Object.keys(dMap).map(d => {
-        // Safe division to avoid NaN if count is 0
         const avgRisk = dMap[d].count > 0 ? Number((dMap[d].risk / dMap[d].count).toFixed(1)) : 0;
         const avgProt = dMap[d].count > 0 ? Number((dMap[d].protective / dMap[d].count).toFixed(1)) : 0;
         const adjusted = Number((avgRisk - (avgProt * 0.3)).toFixed(1)); 
@@ -207,10 +226,9 @@ router.get('/school', async (req, res) => {
       if (aiActions.length === 0) aiActions.push('Maintain regular check-ins to ensure continued stability.');
 
       let tierColor = { bg: '#D5F5E3', text: '#1E8449' };
-      if (stu.tierPlacement && stu.tierPlacement.includes('2')) tierColor = { bg: '#FDEBD0', text: '#E67E22' };
-      if (stu.tierPlacement && stu.tierPlacement.includes('3')) tierColor = { bg: '#FADBD8', text: '#C0392B' };
+      if (stu.tierPlacement && stu.tierPlacement.includes('Tier 2')) tierColor = { bg: '#FDEBD0', text: '#E67E22' };
+      if (stu.tierPlacement && stu.tierPlacement.includes('Tier 3')) tierColor = { bg: '#FADBD8', text: '#C0392B' };
 
-      // 🟢 SAFETY NET: Bulletproof initials logic so server never crashes on weird names
       const safeName = stu.studentName && typeof stu.studentName === 'string' ? stu.studentName.trim() : "Unknown";
       const initials = safeName.split(/\s+/).map(n => n[0]).join('').substring(0, 2).toUpperCase() || "U";
 
@@ -267,5 +285,4 @@ router.get('/school', async (req, res) => {
     res.status(500).json({ success: false, message: 'Server Error' }); 
   }
 });
-
 module.exports = router;

@@ -15,13 +15,21 @@ const SupportTab = ({ isIepGenerated, editableSupport, handleSupportChange }) =>
     );
   }
 
+  // 🟢 SAFTEY CHECK: Ensure category exists before accessing item.id
+  const getSafeValue = (category, id) => {
+      if (editableSupport && editableSupport[category] && editableSupport[category][id]) {
+          return editableSupport[category][id];
+      }
+      return 'No'; // Default fallback
+  };
+
   const renderRadioRow = (category, item) => (
     <Grid container key={item.id} alignItems="center" sx={{ p: 2, borderBottom: '1px solid #F1F5F9', '&:last-child': { borderBottom: 'none' } }}>
       <Grid item xs={12} sm={6}>
         <Typography variant="body2" fontWeight="600" color="#334155">{item.label}</Typography>
       </Grid>
       <Grid item xs={12} sm={6}>
-        <RadioGroup row value={editableSupport[category]?.[item.id] || 'No'} onChange={(e) => handleSupportChange(category, item.id, e.target.value)}>
+        <RadioGroup row value={getSafeValue(category, item.id)} onChange={(e) => handleSupportChange(category, item.id, e.target.value)}>
           <FormControlLabel value="No" control={<Radio size="small" />} label={<Typography variant="body2">No</Typography>} />
           <FormControlLabel value="Yes" control={<Radio size="small" sx={{ color: '#3B82F6', '&.Mui-checked': { color: '#3B82F6' } }} />} label={<Typography variant="body2" color="#3B82F6" fontWeight="600">Yes</Typography>} />
         </RadioGroup>
@@ -73,13 +81,13 @@ const SupportTab = ({ isIepGenerated, editableSupport, handleSupportChange }) =>
           <Grid container alignItems="center" sx={{ p: 2, borderBottom: '1px solid #F1F5F9' }}>
             <Grid item xs={12} sm={6}><Typography variant="body2" fontWeight="600" color="#334155">Individual Sessions</Typography></Grid>
             <Grid item xs={12} sm={6} sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-              <RadioGroup row value={editableSupport.placement?.individualSessions || 'No'} onChange={(e) => handleSupportChange('placement', 'individualSessions', e.target.value)}>
+              <RadioGroup row value={getSafeValue('placement', 'individualSessions')} onChange={(e) => handleSupportChange('placement', 'individualSessions', e.target.value)}>
                 <FormControlLabel value="No" control={<Radio size="small" />} label={<Typography variant="body2">No</Typography>} />
                 <FormControlLabel value="Yes" control={<Radio size="small" sx={{ color: '#3B82F6' }} />} label={<Typography variant="body2" color="#3B82F6" fontWeight="600">Yes</Typography>} />
               </RadioGroup>
-              {editableSupport.placement?.individualSessions === 'Yes' && (
+              {getSafeValue('placement', 'individualSessions') === 'Yes' && (
                 <FormControl size="small" sx={{ minWidth: 140 }}>
-                  <Select value={editableSupport.placement?.individualSessionCount || '1 session'} onChange={(e) => handleSupportChange('placement', 'individualSessionCount', e.target.value)} sx={{ borderRadius: '8px', bgcolor: '#F8FAFC', fontSize: '13px' }}>
+                  <Select value={getSafeValue('placement', 'individualSessionCount') === 'No' ? '1 session' : getSafeValue('placement', 'individualSessionCount')} onChange={(e) => handleSupportChange('placement', 'individualSessionCount', e.target.value)} sx={{ borderRadius: '8px', bgcolor: '#F8FAFC', fontSize: '13px' }}>
                     <MenuItem value="1 session">1 session</MenuItem>
                     <MenuItem value="2 sessions">2 sessions</MenuItem>
                     <MenuItem value="3 sessions">3 sessions</MenuItem>

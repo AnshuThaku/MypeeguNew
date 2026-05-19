@@ -7,7 +7,7 @@ export const fetchSchoolWideBaseline = createAsyncThunk(
   async ({ schoolId, academicYearId, baselineCategory, classRoomId }, { rejectWithValue }) => {
     try {
       // 👇 2. Dynamic URL banaya
-      let url = `${process.env.REACT_APP_BASE_URL}/counselor/v1/self-assessment/school?schoolId=${schoolId}&academicYearId=${academicYearId}`;
+      let url = `${process.env.REACT_APP_BASE_URL}counselor/v1/self-assessment/school?schoolId=${schoolId}&academicYearId=${academicYearId}`;
       
       if (baselineCategory) {
         url += `&baselineCategory=${baselineCategory}`;
@@ -39,7 +39,7 @@ export const fetchClassroomBaseline = createAsyncThunk(
   'baselineAnalytics/fetchClassroom',
   async ({ classRoomId, baselineCategory }, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${process.env.REACT_APP_BASE_URL}/counselor/v1/self-assessment/classroom?classRoomId=${classRoomId}&baselineCategory=${baselineCategory}`, {
+      const response = await fetch(`${process.env.REACT_APP_BASE_URL}counselor/v1/self-assessment/classroom?classRoomId=${classRoomId}&baselineCategory=${baselineCategory}`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
@@ -58,7 +58,7 @@ export const fetchStudentClinicalData = createAsyncThunk(
   'baselineAnalytics/fetchStudentClinical',
   async ({ studentId, baselineCategory }, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${process.env.REACT_APP_BASE_URL}/counselor/v1/self-assessment/student?studentId=${studentId}&baselineCategory=${baselineCategory}`, {
+      const response = await fetch(`${process.env.REACT_APP_BASE_URL}counselor/v1/self-assessment/student?studentId=${studentId}&baselineCategory=${baselineCategory}`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }

@@ -76,6 +76,7 @@ const baselineSchema = new mongoose.Schema(
             ],
             default: 'Tier 1 (Universal Support)'
         },
+        isSelfAssessment: { type: Boolean, default: false },
         totalFlaggedDomains: { type: Number, default: 0 },
         systemAlerts: [{ type: String }],
         influenceSeverity: { type: String },

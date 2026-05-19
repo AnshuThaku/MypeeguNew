@@ -431,6 +431,24 @@ const router = express.Router()
 const { authMyPeeguUser } = require('../../middleware/auth')
 const asyncMiddleware = require('../../middleware/async')
 const mongoose = require('mongoose')
+const puppeteer = require('puppeteer');
+const handlebars = require('handlebars');
+const fs = require('fs');
+const path = require('path');
+const axios = require('axios');
+const hbs = require('handlebars');
+hbs.registerHelper("math", function(lvalue, operator, rvalue, options) {
+    lvalue = parseFloat(lvalue);
+    rvalue = parseFloat(rvalue);
+        
+    return {
+        "+": lvalue + rvalue,
+        "-": lvalue - rvalue,
+        "*": lvalue * rvalue,
+        "/": lvalue / rvalue,
+        "%": lvalue % rvalue
+    }[operator];
+});
 const {
     viewStudents,
     viewBaseline,
@@ -955,5 +973,132 @@ router.post('/save-iep-data/:studentId', authMyPeeguUser, asyncMiddleware(async 
 
     res.status(200).json({ success: true, data: updatedIEP });
 }));
+async function getBase64ImageFromUrl(imageUrl) {
+    try {
+        if (!imageUrl) return ""; // Agar logo nahi hai toh khali return karo
+        const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
+        const buffer = Buffer.from(response.data, 'binary');
+        const base64 = buffer.toString('base64');
+        const mimeType = response.headers['content-type'];
+        return `data:${mimeType};base64,${base64}`;
+    } catch (error) {
+        console.error("Image to Base64 Error:", error.message);
+        return ""; // Fallback
+    }
+}
 
-module.exports = router
+// 🟢 NEW JSON ONLY ROUTE: No Puppeteer, No Hassle
+router.get('/export-section-report', async (req, res) => {
+    // GET request mein req.query use hota hai
+    const { schoolId, academicYear, className, section } = req.query;
+
+    try {
+        const classrooms = await mongoose.connection.collection('classrooms').find({
+            school: new mongoose.Types.ObjectId(schoolId),
+            className: String(className), 
+            section: String(section)
+        }).toArray();
+
+        if (!classrooms || classrooms.length === 0) {
+            return res.status(404).json({ success: false, message: "Classroom not found for this school." });
+        }
+
+        const classroomIds = classrooms.map(c => c._id);
+
+        const studentsList = await Student.find({ 
+            school: schoolId,
+            classRoomId: { $in: classroomIds },
+            status: "Active" 
+        }).lean();
+
+        if (!studentsList || studentsList.length === 0) {
+            return res.status(404).json({ success: false, message: "No active students found." });
+        }
+
+        const isYes = (value) => {
+            if (!value) return false;
+            return value.toString().trim().toLowerCase() === "yes";
+        };
+
+        const studentsDataRaw = await Promise.all(studentsList.map(async (student) => {
+            const iepRecord = await IEPRecord.findOne({ 
+                studentId: student._id, 
+                academicYear: academicYear 
+            }).lean();
+
+            if (!iepRecord) return null;
+
+            let formattedPlop = "N/A";
+            if (iepRecord.plopAnalysis) {
+                formattedPlop = `
+                    Physical: ${iepRecord.plopAnalysis.physical || 'N/A'}<br/>
+                    Social: ${iepRecord.plopAnalysis.social || 'N/A'}<br/>
+                    Emotional: ${iepRecord.plopAnalysis.emotional || 'N/A'}<br/>
+                    Cognitive: ${iepRecord.plopAnalysis.cognitive || 'N/A'}<br/>
+                    Language: ${iepRecord.plopAnalysis.language || 'N/A'}
+                `.trim();
+            }
+
+            let strengths = iepRecord.evaluationDetails?.cognitiveStrengths || "N/A";
+            let weaknesses = iepRecord.evaluationDetails?.strengthsWeaknesses || "N/A";
+            weaknesses = weaknesses.replace(/Strengths:.*?Weaknesses:/is, '').trim() || weaknesses;
+
+            return {
+                studentProfile: { 
+                    _id: student._id,
+                    studentName: student.studentName || "Unknown Student"
+                },
+                iepData: {
+                    evaluationDetails: {
+                        diagnosis: iepRecord.evaluationDetails?.diagnosis || "N/A",
+                        plop: formattedPlop,
+                        cognitiveStrengths: strengths,
+                        strengthsWeaknesses: weaknesses,
+                        recommendations: iepRecord.evaluationDetails?.recommendations || "N/A"
+                    },
+                    aiGeneratedGoals: iepRecord.aiGeneratedGoals?.map(goal => ({
+                        domain: goal.domain,
+                        goalType: goal.goalType.replace(/([A-Z])/g, ' $1').trim(), 
+                        goalDescription: goal.goalDescription
+                    })) || [],
+                    supportNeeds: {
+                        accommodations: {
+                            specialEducationClasses: isYes(iepRecord.supportNeeds?.accommodations?.specialEducationClasses),
+                            behavioralInterventions: isYes(iepRecord.supportNeeds?.accommodations?.behavioralInterventions),
+                            oneOnOneHRT: isYes(iepRecord.supportNeeds?.accommodations?.oneOnOneHRT),
+                            focusClasses: isYes(iepRecord.supportNeeds?.accommodations?.focusClasses),
+                            accommodationsInSchool: isYes(iepRecord.supportNeeds?.accommodations?.accommodationsInSchool),
+                            assistiveTechnology: isYes(iepRecord.supportNeeds?.accommodations?.assistiveTechnology),
+                        },
+                        transitionPlanning: {
+                            transitionPlanning: isYes(iepRecord.transitionPlanning),
+                            communityExperience: isYes(iepRecord.supportNeeds?.transitionPlanning?.communityExperience),
+                            activitiesOfDailyLiving: isYes(iepRecord.supportNeeds?.transitionPlanning?.activitiesOfDailyLiving),
+                            functionalVocationalAssistance: isYes(iepRecord.supportNeeds?.transitionPlanning?.functionalVocationalAssistance),
+                        },
+                        placement: {
+                            individualSessions: isYes(iepRecord.supportNeeds?.placement?.individualSessions),
+                            groupSessions: isYes(iepRecord.supportNeeds?.placement?.groupSessions),
+                            placementWithSEND: false 
+                        }
+                    }
+                }
+            };
+        }));
+
+        const studentsData = studentsDataRaw.filter(student => student !== null);
+
+        if (studentsData.length === 0) {
+            return res.status(404).json({ success: false, message: "No IEP records found." });
+        }
+
+        // Sirf JSON bhej rahe hain, frontend React khud PDF banayega
+        return res.status(200).json({ success: true, data: studentsData });
+
+    } catch (error) {
+        console.error("Data Fetch Error:", error);
+        return res.status(500).json({ success: false, message: 'Server Error fetching data.' });
+    }
+});
+module.exports = router;
+

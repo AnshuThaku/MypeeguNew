@@ -31,6 +31,7 @@ const SelfAssessmentDashboard = () => {
   const [isLoadingFilters, setIsLoadingFilters] = useState(true);
 
   // 🟢 Fetch All Schools on Mount
+ // 🟢 Fetch All Schools on Mount
   useEffect(() => {
     const fetchSchools = async () => {
       try {
@@ -40,8 +41,14 @@ const SelfAssessmentDashboard = () => {
           searchText: "", page: 1, pageSize: 150, sortKeys: [{ key: "school", value: 1 }]
         };
         const res = await dispatch(getAllSchools({ body }));
+        
         if (res?.payload?.data) {
-          const list = Array.isArray(res.payload.data) ? res.payload.data : res.payload.data.list || [];
+          // 🟢 FIX: Check for .data.data in case the array is wrapped inside a "data" object key
+          const payloadData = res.payload.data;
+          const list = Array.isArray(payloadData) 
+            ? payloadData 
+            : (payloadData.data || payloadData.list || []);
+            
           setSchoolsList(list);
         }
       } catch (error) { 
@@ -53,7 +60,7 @@ const SelfAssessmentDashboard = () => {
     fetchSchools();
   }, [dispatch]);
 
-  // 🟢 Fetch Classrooms ONLY when School & Year are selected
+ // 🟢 Fetch Classrooms ONLY when School & Year are selected
   useEffect(() => {
     const fetchClassrooms = async () => {
       if (selectedSchool !== 'all' && selectedYear !== 'all') {
@@ -63,8 +70,14 @@ const SelfAssessmentDashboard = () => {
             searchText: "", page: 1, pageSize: 150
           };
           const res = await dispatch(viewAllClassrooms({ body }));
+          
           if (res?.payload?.data) {
-            const list = Array.isArray(res.payload.data) ? res.payload.data : res.payload.data.list || [];
+            // 🟢 FIX: Same logic applied here to safely extract the array
+            const payloadData = res.payload.data;
+            const list = Array.isArray(payloadData) 
+              ? payloadData 
+              : (payloadData.data || payloadData.list || []);
+              
             setClassroomsList(list);
           }
         } catch (error) { 

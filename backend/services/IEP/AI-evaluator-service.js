@@ -13,7 +13,7 @@ class AIEvaluatorService {
             
             // 🟢 2. Model Configuration: Gemini 1.5 Series (Natively reads PDFs!)
             const model = genAI.getGenerativeModel({ 
-                model: "gemini-flash-latest", // Use "gemini-1.5-pro" if you want even deeper clinical reasoning
+                model: "gemini-flash-latest", // Updated for strict versioning safety
                 generationConfig: {
                     responseMimeType: "application/json", 
                     temperature: 0.1 // Low temp for absolute precision and zero hallucination
@@ -21,7 +21,6 @@ class AIEvaluatorService {
             });
 
             // 🟢 3. THE GOD-LEVEL CLINICAL PROMPT
-            // Notice: Removed extractedText. Now instructing the model to look at the attached file.
             const prompt = `
             You are a world-class Neurodevelopmental Psychologist and Special Educator. 
             Synthesize a comprehensive Individualized Education Program (IEP) for the student: "${studentName}".
@@ -68,22 +67,22 @@ class AIEvaluatorService {
               ],
               "supportNeeds": {
                 "accommodations": {
-                  "specialEducationClasses": "Yes/No",
-                  "behavioralInterventions": "Yes/No",
-                  "oneOnOneHRT": "Yes/No",
-                  "focusClasses": "Yes/No",
-                  "accommodationsInSchool": "Yes/No",
-                  "assistiveTechnology": "Yes/No"
+                  "specialEducationClasses": "(Choose strictly Yes or No based on data)",
+                  "behavioralInterventions": "(Choose strictly Yes or No based on data)",
+                  "oneOnOneHRT": "(Choose strictly Yes or No based on data)",
+                  "focusClasses": "(Choose strictly Yes or No based on data)",
+                  "accommodationsInSchool": "(Choose strictly Yes or No based on data)",
+                  "assistiveTechnology": "(Choose strictly Yes or No based on data)"
                 },
                 "transitionPlanning": {
-                  "communityExperience": "Yes/No",
-                  "activitiesOfDailyLiving": "Yes/No",
-                  "functionalVocationalAssistance": "Yes/No"
+                  "communityExperience": "(Choose strictly Yes or No based on data)",
+                  "activitiesOfDailyLiving": "(Choose strictly Yes or No based on data)",
+                  "functionalVocationalAssistance": "(Choose strictly Yes or No based on data)"
                 },
                 "placement": {
-                  "individualSessions": "Yes/No",
-                  "individualSessionCount": "1 session/2 sessions/Daily/No",
-                  "groupSessions": "Yes/No"
+                  "individualSessions": "(Choose strictly Yes or No based on data)",
+                  "individualSessionCount": "(Choose 1 session, 2 sessions, Daily, or No based on severity)",
+                  "groupSessions": "(Choose strictly Yes or No based on data)"
                 }
               }
             }`;
@@ -92,7 +91,6 @@ class AIEvaluatorService {
             const contentParts = [prompt];
             
             if (pdfBuffer) {
-                // If a PDF is provided, convert to Base64 and attach it inline for Gemini to read natively
                 contentParts.push({
                     inlineData: {
                         data: pdfBuffer.toString("base64"),
@@ -106,15 +104,34 @@ class AIEvaluatorService {
             const result = await model.generateContent(contentParts);
             let textResponse = result.response.text();
 
-            // 🟢 5. Bulletproof JSON Parser
-            const jsonMatch = textResponse.match(/\{[\s\S]*\}/);
+            let cleanedResponse = textResponse.trim();
+            
+            // Step A: Remove Markdown wrappers if AI adds them (```json ... ```)
+            if (cleanedResponse.startsWith("```json")) {
+                cleanedResponse = cleanedResponse.replace(/^```json/, "");
+            }
+            if (cleanedResponse.startsWith("```")) {
+                cleanedResponse = cleanedResponse.replace(/^```/, "");
+            }
+            if (cleanedResponse.endsWith("```")) {
+                cleanedResponse = cleanedResponse.replace(/```$/, "");
+            }
+            cleanedResponse = cleanedResponse.trim();
+
+            // Step B: Extract the JSON object using Regex
+            const jsonMatch = cleanedResponse.match(/\{[\s\S]*\}/);
             if (!jsonMatch) throw new Error("AI did not return a valid JSON object.");
             
+            let rawJsonString = jsonMatch[0];
+
+            // Step C: The "Trailing Comma" Killer
+            rawJsonString = rawJsonString.replace(/,\s*([}\]])/g, '$1');
+
             let parsedResult;
             try {
-                parsedResult = JSON.parse(jsonMatch[0]);
+                parsedResult = JSON.parse(rawJsonString);
             } catch (parseError) {
-                console.error("❌ JSON Parse Error. Raw Output:", textResponse);
+                console.error("❌ JSON Parse Error. Cleaned Output Attempted:", rawJsonString);
                 throw new Error("Failed to parse AI response into JSON.");
             }
 
@@ -128,7 +145,7 @@ class AIEvaluatorService {
                 }));
             }
 
-            return parsedResult;
+            return parsedResult; // 👈 Typo fixed here!
 
         } catch (error) {
             console.error('❌ Critical Error in AI Evaluation Service:', error);

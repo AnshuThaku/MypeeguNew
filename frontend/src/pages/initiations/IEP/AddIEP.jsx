@@ -332,6 +332,7 @@ import { typographyConstants } from '../../../resources/theme/typographyConstant
 import IEPForm from './IEPForm'
 import CustomAlertDialog from '../../../components/CustomDialogForCancelling'
 import { getCurACYear, getUserFromLocalStorage } from '../../../utils/utils'
+import BulkIEPDownloadButton from './AIIEP/components/BulkIEPDownloadButton';
 import CommonBarFilter, {
     initialBarFilterStates,
 } from '../../../components/commonComponents/CommonBarFilter'
@@ -506,6 +507,18 @@ const AddIEP = forwardRef(
                         ref={clearOptionsRef}
                     />
                 </Box>
+                {barFilterData.selectdSchools && barFilterData.className && barFilterData.sectionName && (
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: -1, px: 2 }}>
+                        <BulkIEPDownloadButton 
+                            schoolId={barFilterData.selectdSchools}
+                            academicYear={selectedAYString}
+                            className={barFilterData.className}
+                            section={barFilterData.sectionName}
+                        />
+                    </Box>
+                )}
+
+               
 
                 {student && Object.keys(student).length ? (
                     // 🟢 TRAFFIC POLICE LOGIC: AI Mode vs Legacy Mode
@@ -579,7 +592,8 @@ const AddIEP = forwardRef(
                 
             </Box>
         )
-    },
+    }
+                   
 )
 
 export default AddIEP
